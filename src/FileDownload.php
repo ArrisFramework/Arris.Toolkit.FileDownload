@@ -110,21 +110,38 @@ class FileDownload implements FileDownloadInterface
             throw new InvalidArgumentException("File to download is not readable");
         }
 
-        return new static(\fopen($filePath, "rb"), $filePath);
+        $filePointer = @\fopen($filePath, "rb");
+        if ($filePointer === false) {
+            throw new InvalidArgumentException("Cannot open file for reading");
+        }
+
+        return new static($filePointer, $filePath);
     }
 
     public static function createFromString(string $content): FileDownloadInterface
     {
         $file = \tmpfile();
-        \fwrite($file, $content);
+        if ($file === false) {
+            throw new RuntimeException("Cannot create temporary file");
+        }
+
+        $written = \fwrite($file, $content);
+        if ($written === false || $written !== \strlen($content)) {
+            \fclose($file);
+            throw new RuntimeException("Cannot write content to temporary file");
+        }
 
         return new static($file, '');
     }
 
     public static function createFromResource($fileResource): FileDownloadInterface
     {
+        if (!\is_resource($fileResource) || \get_resource_type($fileResource) !== 'stream') {
+            throw new InvalidArgumentException("You must pass a file pointer to the factory method");
+        }
+
         $meta_data = \stream_get_meta_data($fileResource);
-        $filename = $meta_data["uri"];
+        $filename = $meta_data["uri"] ?? '';
 
         return new static($fileResource, $filename);
     }

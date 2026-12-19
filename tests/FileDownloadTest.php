@@ -59,6 +59,19 @@ class FileDownloadTest extends TestCase
         $this->assertSame(11, $download->getFileSize());
     }
 
+    public function testCreateFromStringHandlesEmptyContent(): void
+    {
+        $download = FileDownload::createFromString('');
+        $this->assertInstanceOf(FileDownload::class, $download);
+        $this->assertSame(0, $download->getFileSize());
+    }
+
+    public function testCreateFromResourceThrowsOnNonResource(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        FileDownload::createFromResource('not a resource');
+    }
+
     public function testCreateFromResourceReturnsDownload(): void
     {
         $file = \tempnam(\sys_get_temp_dir(), 'fd_');
