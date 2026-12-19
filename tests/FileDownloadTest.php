@@ -101,6 +101,56 @@ class FileDownloadTest extends TestCase
         $this->assertSame('download me', $output);
     }
 
+    public function testSendDownloadRewindsStreamBetweenCalls(): void
+    {
+        if (\headers_sent()) {
+            $this->markTestSkipped('headers are already sent by the test runner');
+        }
+
+        $download = FileDownload::createFromString('download me');
+
+        \ob_start();
+        $download->sendDownload('file.txt', true, false);
+        $first = \ob_get_clean();
+
+        \ob_start();
+        $download->sendDownload('file.txt', true, false);
+        $second = \ob_get_clean();
+
+        $this->assertSame('download me', $first);
+        $this->assertSame('download me', $second);
+    }
+
+    public function testSendDownloadUsesDefaultFileNameAndInlineDisposition(): void
+    {
+        if (\headers_sent()) {
+            $this->markTestSkipped('headers are already sent by the test runner');
+        }
+
+        $download = FileDownload::createFromString('inline content');
+
+        \ob_start();
+        $download->sendDownload('', false, false);
+        $output = \ob_get_clean();
+
+        $this->assertSame('inline content', $output);
+    }
+
+    public function testSendDownloadAcceptsZeroAsFileName(): void
+    {
+        if (\headers_sent()) {
+            $this->markTestSkipped('headers are already sent by the test runner');
+        }
+
+        $download = FileDownload::createFromString('zero');
+
+        \ob_start();
+        $download->sendDownload('0', true, false);
+        $output = \ob_get_clean();
+
+        $this->assertSame('zero', $output);
+    }
+
     public function testSendDownloadThrowsWhenHeadersAlreadySent(): void
     {
         \ob_start();

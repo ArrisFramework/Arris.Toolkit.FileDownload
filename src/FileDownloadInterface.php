@@ -25,7 +25,7 @@ interface FileDownloadInterface
      *
      * @throws RuntimeException would thrown if the headers are already sent
      */
-    public function sendDownload(string $filename = '', bool $forceDownload = true, bool $exit = true);
+    public function sendDownload(string $filename = '', bool $forceDownload = true, bool $exit = true): void;
 
     /**
      * Returns the file size of the file

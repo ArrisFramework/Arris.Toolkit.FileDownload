@@ -36,14 +36,21 @@ class FileDownload implements FileDownloadInterface
         $this->fileName = \pathinfo($filePath, PATHINFO_BASENAME);
     }
 
-    public function sendDownload(string $filename = '', bool $forceDownload = true, bool $exit = true)
+    public function sendDownload(string $filename = '', bool $forceDownload = true, bool $exit = true): void
     {
         if (\headers_sent()) {
             throw new RuntimeException("Cannot send file to the browser, since the headers were already sent.");
         }
 
-        if (empty($filename)) {
+        if ($filename === '') {
             $filename = $this->fileName;
+        }
+        if ($filename === '') {
+            $filename = 'download';
+        }
+
+        if (!@\rewind($this->filePointer)) {
+            throw new RuntimeException("Cannot rewind file pointer");
         }
 
         \header("Pragma: public");
@@ -51,9 +58,13 @@ class FileDownload implements FileDownloadInterface
         \header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         \header("Cache-Control: private", false);
         \header("Content-Type: {$this->getMimeType($filename)}");
+        \header("X-Content-Type-Options: nosniff");
 
         $disposition = $forceDownload ? "attachment" : "inline";
         $filenameFallback = \preg_replace('/[^A-Za-z0-9._-]+/', '_', $filename);
+        if ($filenameFallback === null) {
+            $filenameFallback = 'download';
+        }
         \header("Content-Disposition: {$disposition}; filename=\"{$filenameFallback}\"; filename*=UTF-8''" . \rawurlencode($filename));
 
         \header("Content-Transfer-Encoding: binary");
@@ -63,8 +74,10 @@ class FileDownload implements FileDownloadInterface
             \ob_clean();
         }
 
-        \rewind($this->filePointer);
-        \fpassthru($this->filePointer);
+        // @phpstan-ignore identical.alwaysFalse (fpassthru() returns false on failure)
+        if (@\fpassthru($this->filePointer) === false) {
+            throw new RuntimeException("Cannot send file content");
+        }
 
         if ($exit) {
             exit;
