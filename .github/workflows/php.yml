@@ -22,8 +22,14 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
 
+      - name: Validate composer.json
+        run: composer validate --strict
+
       - name: Install dependencies
         run: composer update --prefer-dist --no-progress
+
+      - name: Run static analysis
+        run: composer analyse
 
       - name: Run test suite
         run: composer test
